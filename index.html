@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Il l'a déjà ?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<script>
+/* ================= RÉGLAGE ================================================
+   Collez ici l'adresse CSV de votre Google Sheet publié
+   (Fichier > Partager > Publier sur le web > format "CSV").
+   Ligne 1 : le prénom de chaque enfant, un par colonne.
+   Frères et sœurs côte à côte, une colonne vide entre deux fratries.
+   En dessous : les numéros de sets, un ou plusieurs par case.
+   Tant que c'est vide, la page affiche la liste d'exemple ci-dessous.
+   ======================================================================== */
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTQgEpq0exzwJKQFdlpJPw7JKRfgAg2N52YlFMWTX4Iww2oUdEeZZt6VBoWPKaDSoAhZ-4PfMbjqrEx/pub?gid=0&single=true&output=csv";
+
+const EXEMPLE = `H,Léa,,Tom,Jade,,Noé,Lina
+60337,"10305, 42151",,71411,60337,,42151,
+42151,41757,,,,,75192,
+75192,,,,,,,`;
+</script>
+<style>
+:root{color-scheme:light dark;--y:#ffcf00;--r:#e3000b;--g:#00a650;--bg:light-dark(#fff,#141414);--ink:light-dark(#111,#f2f2f2);--card:light-dark(#f4f4f4,#222);--line:light-dark(#ddd,#333);--soft:light-dark(#555,#aaa)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px}
+button,input{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:700}
+:focus-visible{outline:3px solid #0a5cff;outline-offset:2px}
+.hide{display:none!important}
+header{background:var(--y);color:#111;background-image:radial-gradient(circle,rgba(0,0,0,.09) 9px,transparent 10px);background-size:34px 34px}
+header .wrap{padding:26px 18px 24px}
+header h1{font-size:clamp(36px,9vw,56px);font-weight:800}
+header p{margin:8px 0 0;font-size:17px;max-width:34em}
+.check{background:#111;color:#fff;padding:22px 0 26px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+#num{flex:1 1 200px;height:72px;border-radius:14px;border:0;padding:0 18px;font-size:36px;font-weight:800;letter-spacing:.06em;background:#fff;color:#111}
+#go{height:72px;background:var(--y);color:#111;font-size:20px;padding:0 24px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{background:#2b2b2b;color:#fff;border:2px solid #444}
+.chip[aria-pressed=true]{background:#fff;color:#111;border-color:#fff}
+#results{display:grid;gap:12px;margin-top:18px}
+.res{border-radius:16px;overflow:hidden;color:#fff;display:grid;grid-template-columns:150px minmax(0,1fr);animation:pop .25s ease-out}
+.res.no{background:var(--g)}.res.yes{background:var(--r)}.res.mid{background:#f08c00;color:#111}
+.res .pic{background:#fff;display:grid;place-items:center;min-height:150px}
+.res .pic img{width:100%;height:100%;max-height:200px;object-fit:contain;padding:8px}
+.res .txt{padding:18px}
+.res h3{font-size:clamp(24px,6vw,34px);font-weight:800}
+.res p{margin:6px 0 0;font-size:17px}
+.res .big{font-size:46px;line-height:1;margin-bottom:6px;font-weight:800}
+.hint{color:#bbb;margin:14px 0 0;font-size:15px}
+.demo{background:#fff3b0;color:#111;padding:10px 18px;font-size:14px;text-align:center}
+@keyframes pop{from{transform:scale(.97);opacity:.4}to{transform:none;opacity:1}}
+@media(max-width:520px){.res{grid-template-columns:minmax(0,1fr)}.res .pic{min-height:0}.res .pic img{max-height:180px}}
+.coll{padding:30px 0 40px}
+.coll h2{font-size:30px;font-weight:800}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tab{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.tab[aria-pressed=true]{background:var(--y);color:#111;border-color:var(--y)}
+#filter{width:100%;height:48px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.set{background:var(--card);border-radius:14px;overflow:hidden}
+.set .img{aspect-ratio:4/3;background:#fff;display:grid;place-items:center;color:#111;font-weight:800}
+.set .img img{width:100%;height:100%;object-fit:contain;padding:6px}
+.set .t{padding:10px 12px 12px;font-size:14px}
+.set .t b{display:block;font-size:17px}
+.set .t span{color:var(--soft)}
+.empty{color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="demo" class="demo hide">Liste d'exemple : reliez votre Google Sheet pour afficher la vraie liste.</div>
+<header><div class="wrap">
+  <h1>Il l'a déjà ?</h1>
+  <p>Tapez le numéro du set LEGO (imprimé sur la boîte, souvent 5 chiffres) : vert, c'est une bonne idée ; rouge, il l'a déjà.</p>
+</div></header>
+
+<section class="check"><div class="wrap">
+  <form id="f" class="row" autocomplete="off">
+    <input id="num" inputmode="numeric" placeholder="ex. 60337" maxlength="12" aria-label="Numéro du set">
+    <button id="go" type="submit">Vérifier</button>
+  </form>
+  <div id="chips" class="chips" role="group" aria-label="Pour quel enfant ?"></div>
+  <div id="results" aria-live="polite"></div>
+  <p id="status" class="hint">Chargement de la liste…</p>
+</div></section>
+
+<section class="coll"><div class="wrap">
+  <h2>Ce qu'ils ont déjà</h2>
+  <div id="tabs" class="tabs"></div>
+  <input id="filter" placeholder="Filtrer par numéro ou nom" aria-label="Filtrer">
+  <div id="grid" class="grid"></div>
+  <p id="gEmpty" class="empty hide"></p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').trim().replace(/\s+/g,'').replace(/-\d+$/,'').replace(/[^0-9a-zA-Z]/g,'').toUpperCase();
+const key=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const imgs=n=>[`https://cdn.rebrickable.com/media/sets/${n.toLowerCase()}-1.jpg`,`https://images.brickset.com/sets/images/${n}-1.jpg`];
+const img=n=>{const [a,b]=imgs(n);return `<img src="${esc(a)}" data-alt="${esc(b)}" alt="Set ${esc(n)}" loading="lazy">`};
+document.addEventListener('error',e=>{const i=e.target;if(i.tagName!=='IMG')return;if(i.dataset.alt){i.src=i.dataset.alt;i.dataset.alt=''}else{i.replaceWith(Object.assign(document.createElement('span'),{textContent:'Pas d\'image'}))}},true);
+
+function parseCSV(t){
+  const rows=[];let r=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c=='"')q=true;else if(c==','||c==';'){r.push(f);f=''}
+    else if(c=='\n'){r.push(f);rows.push(r);r=[];f=''}else if(c!='\r')f+=c}
+  if(f||r.length){r.push(f);rows.push(r)}
+  return rows.filter(r=>r.some(x=>x.trim()));
+}
+let kids=[],sets=[],groups=[],pick='all',tab=null;
+const gName=g=>g.join(' & ');
+const sibs=k=>(groups.find(g=>g.includes(k))||[]).filter(x=>x!==k);
+function load(text){
+  const rows=parseCSV(text);if(!rows.length)return;
+  const head=rows[0].map(x=>x.trim());
+  sets=[];kids=[];groups=[];let cur=[];const seen=new Set();
+  head.forEach((k,c)=>{
+    if(!k){if(cur.length)groups.push(cur);cur=[];return}
+    if(kids.includes(k))return;kids.push(k);cur.push(k);
+    for(const r of rows.slice(1)){
+      for(const m of String(r[c]||'').matchAll(/\d{3,7}/g)){
+        const n=m[0],id=k+'|'+n;if(seen.has(id))continue;seen.add(id);sets.push({kid:k,num:n,name:''})}
+    }
+  });
+  if(cur.length)groups.push(cur);
+  if(groups.length<2)groups=[];
+  if(!kids.includes(tab))tab=kids[0]||null;
+  if(pick!=='all'&&!kids.includes(pick)&&!groups.some(g=>'g:'+gName(g)===pick))pick='all';
+  all();
+}
+function renderChips(){
+  const opts=[['all','Tous les enfants'],...groups.filter(g=>g.length>1).map(g=>['g:'+gName(g),gName(g)]),...kids.map(k=>[k,k])];
+  $('chips').innerHTML=kids.length<2?'':opts.map(([v,l])=>`<button type="button" class="chip" data-k="${esc(v)}" aria-pressed="${pick===v}">${esc(l)}</button>`).join('');
+}
+function check(){
+  const n=norm($('num').value),box=$('results');
+  if(n.length<3){box.innerHTML='';$('status').textContent=n?'Tapez au moins 3 chiffres.':'';return}
+  $('status').textContent='';
+  const who=pick==='all'?kids:pick.startsWith('g:')?(groups.find(g=>'g:'+gName(g)===pick)||[]):[pick];
+  if(!who.length){box.innerHTML='';$('status').textContent='La liste est vide pour l\'instant.';return}
+  box.innerHTML=who.map(k=>{
+    const s=sets.find(x=>x.kid===k&&x.num===n);
+    const sib=s?null:sibs(k).find(o=>sets.some(x=>x.kid===o&&x.num===n));
+    return sib
+      ?`<div class="res mid"><div class="pic">${img(n)}</div><div class="txt"><div class="big">!</div><h3>${esc(k)} n'a pas ce set, mais ${esc(sib)} l'a déjà</h3><p>Ils jouent sans doute ensemble avec : à éviter, sauf si c'est voulu.</p></div></div>`
+      :s?`<div class="res yes"><div class="pic">${img(n)}</div><div class="txt"><div class="big">✕</div><h3>${esc(k)} a déjà ce set</h3><p>${esc(n)}${s.name?' — '+esc(s.name):''}. Mieux vaut choisir autre chose.</p></div></div>`
+      :`<div class="res no"><div class="pic">${img(n)}</div><div class="txt"><div class="big">✓</div><h3>${esc(k)} n'a pas ce set</h3><p>Le ${esc(n)} peut faire un bon cadeau. Vérifiez que l'image correspond bien à la boîte.</p></div></div>`;
+  }).join('');
+}
+function renderTabs(){
+  $('tabs').innerHTML=kids.length>1?kids.map(k=>`<button type="button" class="tab" data-t="${esc(k)}" aria-pressed="${tab===k}">${esc(k)} · ${sets.filter(s=>s.kid===k).length}</button>`).join(''):'';
+}
+function renderGrid(){
+  const q=$('filter').value.trim().toLowerCase();
+  const list=sets.filter(s=>s.kid===tab&&(!q||s.num.toLowerCase().includes(q)||s.name.toLowerCase().includes(q))).sort((a,b)=>a.num.localeCompare(b.num,undefined,{numeric:true}));
+  $('grid').innerHTML=list.map(s=>`<div class="set"><div class="img">${img(s.num)}</div><div class="t"><b>${esc(s.num)}</b><span>${esc(s.name)}</span></div></div>`).join('');
+  const e=$('gEmpty');e.classList.toggle('hide',list.length>0);
+  e.textContent=!kids.length?'La liste est vide pour l\'instant.':q?'Aucun set ne correspond.':'Aucun set enregistré.';
+}
+function all(){renderChips();renderTabs();renderGrid();check()}
+
+$('f').addEventListener('submit',e=>{e.preventDefault();check();$('num').blur()});
+let tm;$('num').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(check,250)});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;pick=b.dataset.k;renderChips();check()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;renderTabs();renderGrid()});
+$('filter').addEventListener('input',renderGrid);
+
+if(!SHEET_CSV_URL){$('demo').classList.remove('hide');load(EXEMPLE);$('status').textContent=''}
+else{
+  let cached=null;try{cached=localStorage.getItem('lego-liste')}catch(e){}
+  if(cached){load(cached);$('status').textContent=''}
+  fetch(SHEET_CSV_URL+(SHEET_CSV_URL.includes('?')?'&':'?')+'t='+Date.now())
+    .then(r=>{if(!r.ok)throw 0;return r.text()})
+    .then(t=>{load(t);try{localStorage.setItem('lego-liste',t)}catch(e){}if(!$('num').value)$('status').textContent=''})
+    .catch(()=>{$('status').textContent=cached?'Pas de réseau : liste enregistrée lors de la dernière visite.':'Impossible de charger la liste. Vérifiez la connexion.'});
+}
+}
+</script>
+</body>
+</html>
